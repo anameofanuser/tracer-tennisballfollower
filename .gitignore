@@ -1,0 +1,25 @@
+# colcon / ROS 2 workspace artifacts
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+
+# Editor / tooling
+.agents/
+.codex/
+.vscode/
+.idea/
+*.swp
+*~
+
+# Model weights (large binaries)
+models/*.onnx
+
+# Third-party repos (clone separately; each has its own .git)
+src/ugv_sdk/
+src/tracer_ros2/

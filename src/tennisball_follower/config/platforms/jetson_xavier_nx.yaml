@@ -1,0 +1,25 @@
+# 平台备注 — Jetson Xavier NX（待实测填写）
+
+platform: jetson_xavier_nx
+ros_distro: humble
+arch: arm64
+
+camera:
+  device_index: null  # 移植后 ar0144_camera_test.py --list 填写
+  width: 1280
+  height: 720
+  fps: 30
+  fourcc: mjpeg
+
+inference:
+  runtime: onnxruntime-gpu  # 或 tensorrt（待评估）
+  cuda_setup: null        # NX 通常用 JetPack 系统 CUDA，不需笔记本 setup_cuda_env.sh
+  model: models/best.onnx
+  typical_fps_standalone: null
+
+control_algorithm_tag: algo-v1.0-p-ibvs
+default_follower_profile: stable
+notes: |
+  - colcon build 在 NX 本机编译 arm64
+  - 速度增益可能比笔记本略低
+  - 检测与跟随版本号与 docs/algorithm_versions.md 对齐

@@ -1,0 +1,22 @@
+# 平台备注 — Legion Y7000P + RTX 4060（非 ROS 参数文件，仅供课程文档引用）
+
+platform: laptop_y7000p
+ros_distro: humble
+arch: amd64
+
+camera:
+  device_index: 2
+  width: 1280
+  height: 720
+  fps: 60
+  fourcc: mjpeg
+  model: USB AR0144 (DECXIN CAMERA)
+
+inference:
+  runtime: onnxruntime-gpu
+  cuda_setup: source install/tennisball_follower/lib/tennisball_follower/setup_cuda_env.sh
+  model: models/best.onnx
+  typical_fps_standalone: "~35 CUDA"
+
+control_algorithm_tag: algo-v1.0-p-ibvs
+default_follower_profile: stable

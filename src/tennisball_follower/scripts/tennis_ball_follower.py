@@ -31,6 +31,9 @@ class TennisBallFollower(Node):
         self.declare_parameter("image_height", 720)
 
         self.declare_parameter("kp_ang", 0.9)
+        self.declare_parameter("ki_ang", 0.0)
+        self.declare_parameter("kd_ang", 0.0)
+        self.declare_parameter("integral_max_ang", 0.30)
         self.declare_parameter("kp_lin", 0.25)
         self.declare_parameter("max_linear", 0.18)
         self.declare_parameter("max_angular", 0.45)
@@ -65,6 +68,9 @@ class TennisBallFollower(Node):
         self.got_camera_info = False
 
         self.kp_ang = float(self.get_parameter("kp_ang").value)
+        self.ki_ang = float(self.get_parameter("ki_ang").value)
+        self.kd_ang = float(self.get_parameter("kd_ang").value)
+        self.integral_max_ang = float(self.get_parameter("integral_max_ang").value)
         self.kp_lin = float(self.get_parameter("kp_lin").value)
         self.max_linear = float(self.get_parameter("max_linear").value)
         self.max_angular = float(self.get_parameter("max_angular").value)
@@ -89,6 +95,9 @@ class TennisBallFollower(Node):
 
         self.last_detection_time = None
         self.filtered_error = 0.0
+        self.prev_filtered_error = None
+        self.error_integral_ang = 0.0
+        self.last_control_time = None
         self.latest_target = None
         self.state = "SEARCH"
         self.stop_latched = False
@@ -284,14 +293,44 @@ class TennisBallFollower(Node):
             return False
         return (self.get_clock().now() - self.last_detection_time) <= Duration(seconds=self.lost_timeout)
 
-    def compute_angular(self, filtered_error):
+    def reset_angular_pid_state(self):
+        self.prev_filtered_error = None
+        self.error_integral_ang = 0.0
+
+    def reset_angular_controller(self):
+        self.reset_angular_pid_state()
+        self.filtered_error = 0.0
+
+    def compute_angular(self, filtered_error, dt):
         if abs(filtered_error) < self.angular_deadband:
-            return 0.0
-        return self.clamp(
-            -self.kp_ang * filtered_error,
+            self.reset_angular_pid_state()
+            return 0.0, 0.0, 0.0, 0.0
+
+        if self.prev_filtered_error is None or dt <= 1e-4:
+            d_error = 0.0
+        else:
+            d_error = (filtered_error - self.prev_filtered_error) / dt
+
+        if self.ki_ang > 0.0:
+            self.error_integral_ang += filtered_error * dt
+            self.error_integral_ang = self.clamp(
+                self.error_integral_ang,
+                -self.integral_max_ang,
+                self.integral_max_ang,
+            )
+        else:
+            self.error_integral_ang = 0.0
+
+        p_term = -self.kp_ang * filtered_error
+        i_term = -self.ki_ang * self.error_integral_ang
+        d_term = -self.kd_ang * d_error
+        angular_z = self.clamp(
+            p_term + i_term + d_term,
             -self.max_angular,
             self.max_angular,
         )
+        self.prev_filtered_error = filtered_error
+        return angular_z, p_term, i_term, d_term
 
     def control_loop(self):
         linear_x = 0.0
@@ -310,14 +349,22 @@ class TennisBallFollower(Node):
                 + self.error_filter_alpha * error_x_norm
             )
 
+            now = self.get_clock().now()
+            if self.last_control_time is not None:
+                dt = (now - self.last_control_time).nanoseconds * 1e-9
+            else:
+                dt = 1.0 / max(self.cmd_rate_hz, 1.0)
+            self.last_control_time = now
+
             area_ratio, cy_ratio, bottom_ratio = self.target_metrics(target)
-            angular_z = self.compute_angular(self.filtered_error)
+            angular_z, p_term, i_term, d_term = self.compute_angular(self.filtered_error, dt)
 
             stop_now, stop_reason = self.should_stop(target, error_x_norm)
             if stop_now:
                 self.state = "STOP"
                 linear_x = 0.0
                 angular_z = 0.0
+                self.reset_angular_pid_state()
             else:
                 self.state = "TRACK"
                 if abs(self.filtered_error) < self.center_tolerance:
@@ -326,10 +373,12 @@ class TennisBallFollower(Node):
                 else:
                     linear_x = 0.0
 
+            pid_tag = "PD" if self.kd_ang > 0.0 else ("PID" if self.ki_ang > 0.0 else "P")
             debug_text = (
                 f"[{self.state}] cls={target['class_name']} prob={target['prob']:.2f} "
                 f"cx={target['cx']:.1f}/{img_cx:.1f} "
                 f"err={error_x_norm:.3f} ferr={self.filtered_error:.3f} db={self.angular_deadband:.3f} "
+                f"{pid_tag}(p={p_term:.3f} i={i_term:.3f} d={d_term:.3f}) "
                 f"area={area_ratio:.4f} cy={cy_ratio:.3f} bot={bottom_ratio:.3f} "
                 f"stop={stop_reason or '-'} "
                 f"cmd=({linear_x:.3f}, {angular_z:.3f})"
@@ -338,6 +387,8 @@ class TennisBallFollower(Node):
         else:
             self.stop_latched = False
             self.state = "SEARCH"
+            self.last_control_time = None
+            self.reset_angular_controller()
             linear_x = self.search_linear
             angular_z = self.search_angular
             debug_text = (

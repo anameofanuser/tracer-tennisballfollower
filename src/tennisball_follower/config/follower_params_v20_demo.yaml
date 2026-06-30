@@ -1,0 +1,34 @@
+# v2.0 展示 — PD 转向 + 较高线速度
+
+tennis_ball_follower:
+  ros__parameters:
+    target_class_name: TennisballCollector
+    target_class_index: -1
+    prob_threshold: 0.50
+    image_width: 1280
+    image_height: 720
+
+    kp_ang: 0.88
+    ki_ang: 0.0
+    kd_ang: 0.20
+    integral_max_ang: 0.30
+    kp_lin: 0.42
+    max_linear: 0.34
+    max_angular: 0.48
+    center_tolerance: 0.10
+    angular_deadband: 0.04
+    target_area_ratio: 0.06
+
+    search_angular: 0.20
+    search_linear: 0.0
+
+    stop_distance_area_ratio: 0.10
+    stop_cy_ratio: 0.82
+    stop_bottom_ratio: 0.92
+    stop_release_cy_ratio: 0.76
+    stop_release_bottom_ratio: 0.88
+    stop_center_tolerance: 0.10
+
+    error_filter_alpha: 0.25
+    lost_timeout: 0.80
+    cmd_rate_hz: 10.0

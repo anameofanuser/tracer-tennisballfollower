@@ -28,7 +28,7 @@ def generate_launch_description():
         DeclareLaunchArgument(
             "follower_profile",
             default_value="stable",
-            description="stable|demo=v1.0  v11|v11_demo=v1.1抗摆",
+            description="stable|demo=v1.0  v11*=v1.1  v20*=v2.0 PD",
         ),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(webcam_launch),

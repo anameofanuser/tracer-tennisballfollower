@@ -1,73 +1,82 @@
 # 控制算法版本存档（课程设计）
 
-本文件是**算法版本主索引**。每完成一版：更新此表 + `git commit` + `git tag`。  
-参数只保留一份：`src/tennisball_follower/config/follower_params_*.yaml`（launch 直接读，Git 历史可回溯）。
+参数文件：`src/tennisball_follower/config/follower_params_*.yaml`。定版：`git commit` + `git tag`。
 
 ## 版本一览
 
-| 版本 | Git tag | 控制算法 | 代码 | 参数 YAML | launch `follower_profile` |
-|------|---------|----------|------|-----------|---------------------------|
-| **v1.0** | `algo-v1.0-p-ibvs` | P-IBVS | `tennis_ball_follower.py` | `follower_params_stable.yaml` / `demo.yaml` | `stable` / `demo` |
-| **v1.1** | `algo-v1.1-p-anti-sway` | + 转向死区 | 同上 | `follower_params_v11.yaml` / `v11_demo.yaml` | `v11` / `v11_demo` |
-| v2.0 | `algo-v2.0-pd-ibvs`（计划） | PD 转向 | 待建 | `follower_params_v20.yaml`（计划） | `v20`（计划） |
+| 版本 | Git tag | 横向转向 | 参数 | launch |
+|------|---------|----------|------|--------|
+| v1.0 | `algo-v1.0-p-ibvs` | P | `stable` / `demo` | `stable` / `demo` |
+| v1.1 | `algo-v1.1-p-anti-sway` | P + 死区 | `v11` / `v11_demo` | `v11` / `v11_demo` |
+| **v2.0** | `algo-v2.0-pd-ibvs`（待打） | **PD** | `v20` / `v20_demo` | `v20` / `v20_demo` |
 
-## 存档在哪里？
+纵向前进各版均为 P（`kp_lin × 面积误差`）；停车逻辑相同。
 
-| 类型 | 位置 |
-|------|------|
-| **代码 + 参数** | Git 提交与 tag：`git show algo-v1.0-p-ibvs` |
-| **参数文件** | `config/follower_params_*.yaml`（见上表） |
-| **算法说明** | 本文件 |
+---
 
-```bash
-git tag -l
-git show algo-v1.0-p-ibvs:src/tennisball_follower/config/follower_params_stable.yaml
-git diff algo-v1.0-p-ibvs algo-v1.1-p-anti-sway -- src/tennisball_follower/
+## 还有哪些算法可选？（课程报告用）
+
+| 算法 | 适合问题 | 复杂度 | 建议 |
+|------|----------|--------|------|
+| **P** | 能跟、易超调 | 低 | v1.0 ✓ |
+| **P + 死区** | 中心附近少抖 | 低 | v1.1 ✓，改善有限 |
+| **PD** | **抑制超调/蛇形**（D 在误差变小时刹车） | 中 | **v2.0，当前推荐** |
+| **PID** | 长期偏差（如相机安装偏角） | 中 | 加 `ki_ang`；视觉噪声大时 I 易积疯，默认关 |
+| 模糊控制 | 规则表调参 | 中高 | 可作扩展阅读 |
+| 滑模 / MPC | 强鲁棒、约束 | 高 | 本科课程通常不做 |
+
+**结论**：你的主问题是**转向超调**，优先 **PD** 而不是一上来全 PID。若 v2.0 仍有稳态偏角，再试小 `ki_ang`（如 0.05）+ `integral_max_ang` 限幅。
+
+---
+
+## v2.0 — PD 转向
+
+```text
+e = 滤波后横向归一化误差
+de/dt = (e - e_prev) / dt
+ω = clamp(-kp_ang×e - kd_ang×de/dt, ±max_angular)
+|e| < angular_deadband → ω = 0，并复位积分/微分状态
 ```
 
-## 存档流程
+**D 项作用**：球快对准中心、误差在减小时，`de/dt` 与 `e` 异号 → 抵消一部分转向，减轻冲过头。
+
+**初值依据**（非纯感觉）：
+
+- `kd_ang` ≈ `kp_ang × T_d`；先取 `T_d ≈ 0.25–0.35 s` → `kp=0.8` 时 `kd≈0.2–0.28`
+- `ki_ang=0`：避免检测抖动累积
+- 保留 v1.1 死区 `0.04`，`error_filter_alpha=0.25`
+
+### 试运行
 
 ```bash
-cd ~/TRACER
-# 1. 改好 follower_params_*.yaml 与代码
-# 2. 更新本文件「版本一览」
+colcon build --packages-select tennisball_follower && source install/setup.bash
+
+ros2 launch tennisball_follower bringup_all.launch.py \
+  model_path:=/home/fyx/TRACER/models/best.onnx \
+  follower_profile:=v20
+
+# 展示速度
+  follower_profile:=v20_demo
+```
+
+debug 里可见 `PD(p=... i=... d=...)`。若仍摆：略**增** `kd_ang` 或略**降** `kp_ang`；若转向发钝：略降 `kd_ang`。
+
+### 存档
+
+```bash
 git add docs/ src/tennisball_follower/
-git commit -m "algo: v1.x ..."
-git tag -a algo-v1.x-... -m "..."
+git commit -m "algo: v2.0 PD angular IBVS"
+git tag -a algo-v2.0-pd-ibvs -m "v2.0 PD lateral control"
 ```
 
 ---
 
-## v1.0 — P 控制 IBVS
+## v1.0 / v1.1（简述）
 
-```text
-横向：angular.z = -kp_ang × filtered_error_x
-纵向：对准后 linear.x = kp_lin × (target_area - area_ratio)
-停车：居中 + 球心/框底够低（stop_* + 滞回）
-```
+- **v1.0**：`ω = -kp×e`，易蛇形。
+- **v1.1**：+死区，改善有限。
 
-已知问题：纯 P 易左右超调。参数：`follower_params_stable.yaml` / `demo.yaml`。
-
-复现：`follower_profile:=stable` 或 `git checkout algo-v1.0-p-ibvs`。
-
----
-
-## v1.1 — 转向死区
-
-```text
-若 |filtered_error| < angular_deadband → angular.z = 0
-否则 angular.z = clamp(-kp_ang × filtered_error, ±max_angular)
-```
-
-参数：`follower_params_v11.yaml` / `v11_demo.yaml`。launch：`follower_profile:=v11`。
-
-相对 v1.0 主要数值：死区 0.05，kp_ang↓，error_filter_alpha 0.22。效果仍有限 → 计划 v2.0 PD。
-
----
-
-## v2.0（计划）
-
-`angular.z = -kp_p×e - kd×(e - e_prev)/dt`
+复现：`git checkout algo-v1.0-p-ibvs` 或 `follower_profile:=stable`。
 
 ---
 

@@ -19,6 +19,8 @@ webcam_publisher → /camera/image_raw → yolov8_detector → /yolov8/bounding_
 | `config/follower_params_demo.yaml` | v1.0 展示提速 |
 | `config/follower_params_v11.yaml` | v1.1 抗摆 |
 | `config/follower_params_v11_demo.yaml` | v1.1 展示 |
+| `config/follower_params_v20.yaml` | v2.0 PD 抗超调 |
+| `config/follower_params_v20_demo.yaml` | v2.0 展示 |
 | `setup_cuda_env.sh` | GPU 推理前 source |
 | `bringup_all.launch.py` | 一键启动 |
 

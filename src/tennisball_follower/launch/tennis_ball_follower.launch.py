@@ -17,6 +17,8 @@ def launch_setup(context, *args, **kwargs):
         "demo": "follower_params_demo.yaml",
         "v11": "follower_params_v11.yaml",
         "v11_demo": "follower_params_v11_demo.yaml",
+        "v20": "follower_params_v20.yaml",
+        "v20_demo": "follower_params_v20_demo.yaml",
     }
     params_name = profile_map.get(profile, "follower_params_stable.yaml")
     params_file = os.path.join(package_share, "config", params_name)
@@ -52,7 +54,7 @@ def generate_launch_description():
         DeclareLaunchArgument(
             "follower_profile",
             default_value="stable",
-            description="stable|demo=v1.0  v11|v11_demo=v1.1抗摆",
+            description="stable|demo=v1.0  v11*=v1.1  v20*=v2.0 PD",
         ),
         OpaqueFunction(function=launch_setup),
     ])

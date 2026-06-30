@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 
-import yaml
+import os
+import sys
 
 import rclpy
+import yaml
 from geometry_msgs.msg import Twist
 from rclpy.duration import Duration
 from rclpy.node import Node
@@ -11,6 +13,10 @@ from sensor_msgs.msg import CameraInfo
 from std_msgs.msg import String
 
 from tennisball_follower.msg import BoundingBoxes2D
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from control.params import ControlParams
+from control.registry import create_controller
 
 
 class TennisBallFollower(Node):
@@ -21,6 +27,8 @@ class TennisBallFollower(Node):
         self.declare_parameter("cmd_vel_topic", "/cmd_vel")
         self.declare_parameter("camera_info_topic", "/camera/camera_info")
         self.declare_parameter("debug_topic", "/tennis_ball_follower/debug_text")
+
+        self.declare_parameter("control_type", "p_ibvs")
 
         self.declare_parameter("class_names_yaml", "")
         self.declare_parameter("target_class_name", "")
@@ -40,6 +48,10 @@ class TennisBallFollower(Node):
         self.declare_parameter("center_tolerance", 0.10)
         self.declare_parameter("angular_deadband", 0.0)
         self.declare_parameter("target_area_ratio", 0.06)
+        self.declare_parameter("linear_blend_err_full", 0.40)
+        self.declare_parameter("max_linear_delta", 0.0)
+        self.declare_parameter("max_angular_delta", 0.0)
+
         self.declare_parameter("search_angular", 0.12)
         self.declare_parameter("search_linear", 0.0)
         self.declare_parameter("stop_distance_area_ratio", 0.10)
@@ -67,15 +79,6 @@ class TennisBallFollower(Node):
         self.image_height = int(self.get_parameter("image_height").value)
         self.got_camera_info = False
 
-        self.kp_ang = float(self.get_parameter("kp_ang").value)
-        self.ki_ang = float(self.get_parameter("ki_ang").value)
-        self.kd_ang = float(self.get_parameter("kd_ang").value)
-        self.integral_max_ang = float(self.get_parameter("integral_max_ang").value)
-        self.kp_lin = float(self.get_parameter("kp_lin").value)
-        self.max_linear = float(self.get_parameter("max_linear").value)
-        self.max_angular = float(self.get_parameter("max_angular").value)
-        self.center_tolerance = float(self.get_parameter("center_tolerance").value)
-        self.angular_deadband = float(self.get_parameter("angular_deadband").value)
         self.target_area_ratio = float(self.get_parameter("target_area_ratio").value)
         self.search_angular = float(self.get_parameter("search_angular").value)
         self.search_linear = float(self.get_parameter("search_linear").value)
@@ -90,13 +93,15 @@ class TennisBallFollower(Node):
         self.lost_timeout = float(self.get_parameter("lost_timeout").value)
         self.cmd_rate_hz = float(self.get_parameter("cmd_rate_hz").value)
 
+        control_type = str(self.get_parameter("control_type").value).strip()
+        control_params = ControlParams.from_node(self)
+        self.controller = create_controller(control_type, control_params)
+
         self.model_class_names = self.load_model_class_names()
         self.target_label = self.resolve_target_label()
 
         self.last_detection_time = None
         self.filtered_error = 0.0
-        self.prev_filtered_error = None
-        self.error_integral_ang = 0.0
         self.last_control_time = None
         self.latest_target = None
         self.state = "SEARCH"
@@ -109,6 +114,7 @@ class TennisBallFollower(Node):
         self.create_subscription(CameraInfo, self.camera_info_topic, self.camera_info_callback, qos_profile_sensor_data)
         self.timer = self.create_timer(1.0 / self.cmd_rate_hz, self.control_loop)
 
+        self.get_logger().info(f"control_type={self.controller.name}")
         self.get_logger().info(f"bbox_topic={self.bbox_topic}")
         self.get_logger().info(f"cmd_vel_topic={self.cmd_vel_topic}")
         self.get_logger().info(f"target_label={self.target_label}")
@@ -122,9 +128,6 @@ class TennisBallFollower(Node):
                     f"CameraInfo received: width={self.image_width} height={self.image_height}"
                 )
             self.got_camera_info = True
-
-    def clamp(self, value, low, high):
-        return max(low, min(high, value))
 
     def publish_cmd(self, linear_x, angular_z):
         msg = Twist()
@@ -293,45 +296,6 @@ class TennisBallFollower(Node):
             return False
         return (self.get_clock().now() - self.last_detection_time) <= Duration(seconds=self.lost_timeout)
 
-    def reset_angular_pid_state(self):
-        self.prev_filtered_error = None
-        self.error_integral_ang = 0.0
-
-    def reset_angular_controller(self):
-        self.reset_angular_pid_state()
-        self.filtered_error = 0.0
-
-    def compute_angular(self, filtered_error, dt):
-        if abs(filtered_error) < self.angular_deadband:
-            self.reset_angular_pid_state()
-            return 0.0, 0.0, 0.0, 0.0
-
-        if self.prev_filtered_error is None or dt <= 1e-4:
-            d_error = 0.0
-        else:
-            d_error = (filtered_error - self.prev_filtered_error) / dt
-
-        if self.ki_ang > 0.0:
-            self.error_integral_ang += filtered_error * dt
-            self.error_integral_ang = self.clamp(
-                self.error_integral_ang,
-                -self.integral_max_ang,
-                self.integral_max_ang,
-            )
-        else:
-            self.error_integral_ang = 0.0
-
-        p_term = -self.kp_ang * filtered_error
-        i_term = -self.ki_ang * self.error_integral_ang
-        d_term = -self.kd_ang * d_error
-        angular_z = self.clamp(
-            p_term + i_term + d_term,
-            -self.max_angular,
-            self.max_angular,
-        )
-        self.prev_filtered_error = filtered_error
-        return angular_z, p_term, i_term, d_term
-
     def control_loop(self):
         linear_x = 0.0
         angular_z = 0.0
@@ -357,28 +321,26 @@ class TennisBallFollower(Node):
             self.last_control_time = now
 
             area_ratio, cy_ratio, bottom_ratio = self.target_metrics(target)
-            angular_z, p_term, i_term, d_term = self.compute_angular(self.filtered_error, dt)
+            output = self.controller.compute_track(self.filtered_error, area_ratio, dt)
 
             stop_now, stop_reason = self.should_stop(target, error_x_norm)
             if stop_now:
                 self.state = "STOP"
                 linear_x = 0.0
                 angular_z = 0.0
-                self.reset_angular_pid_state()
+                self.controller.reset(full=False)
             else:
                 self.state = "TRACK"
-                if abs(self.filtered_error) < self.center_tolerance:
-                    linear_x = self.kp_lin * (self.target_area_ratio - area_ratio)
-                    linear_x = self.clamp(linear_x, 0.0, self.max_linear)
-                else:
-                    linear_x = 0.0
+                linear_x = output.linear_x
+                angular_z = output.angular_z
 
-            pid_tag = "PD" if self.kd_ang > 0.0 else ("PID" if self.ki_ang > 0.0 else "P")
             debug_text = (
-                f"[{self.state}] cls={target['class_name']} prob={target['prob']:.2f} "
-                f"cx={target['cx']:.1f}/{img_cx:.1f} "
-                f"err={error_x_norm:.3f} ferr={self.filtered_error:.3f} db={self.angular_deadband:.3f} "
-                f"{pid_tag}(p={p_term:.3f} i={i_term:.3f} d={d_term:.3f}) "
+                f"[{self.state}] ctl={self.controller.name} cls={target['class_name']} "
+                f"prob={target['prob']:.2f} cx={target['cx']:.1f}/{img_cx:.1f} "
+                f"err={error_x_norm:.3f} ferr={self.filtered_error:.3f} "
+                f"db={self.controller.params.angular_deadband:.3f} "
+                f"{output.tag}(p={output.p_term:.3f} i={output.i_term:.3f} d={output.d_term:.3f}) "
+                f"lin_raw={output.linear_raw:.3f} align={output.align_scale:.2f} "
                 f"area={area_ratio:.4f} cy={cy_ratio:.3f} bot={bottom_ratio:.3f} "
                 f"stop={stop_reason or '-'} "
                 f"cmd=({linear_x:.3f}, {angular_z:.3f})"
@@ -388,11 +350,12 @@ class TennisBallFollower(Node):
             self.stop_latched = False
             self.state = "SEARCH"
             self.last_control_time = None
-            self.reset_angular_controller()
+            self.filtered_error = 0.0
+            self.controller.reset(full=True)
             linear_x = self.search_linear
             angular_z = self.search_angular
             debug_text = (
-                f"[{self.state}] target lost "
+                f"[{self.state}] ctl={self.controller.name} target lost "
                 f"cmd=({linear_x:.3f}, {angular_z:.3f}) "
                 f"img=({self.image_width}x{self.image_height})"
             )

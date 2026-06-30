@@ -1,7 +1,8 @@
-# v2.0 展示 — PD 转向 + 较高线速度
+# v2.0 — follower_profile:=v20_demo
 
 tennis_ball_follower:
   ros__parameters:
+    control_type: pd_ibvs
     target_class_name: TennisballCollector
     target_class_index: -1
     prob_threshold: 0.50

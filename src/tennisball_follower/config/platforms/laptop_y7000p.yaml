@@ -19,4 +19,4 @@ inference:
   typical_fps_standalone: "~35 CUDA"
 
 control_algorithm_tag: algo-v1.0-p-ibvs
-default_follower_profile: stable
+default_follower_profile: v21_demo

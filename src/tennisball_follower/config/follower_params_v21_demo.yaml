@@ -1,24 +1,29 @@
-# v1.1 P-IBVS + 转向死区（减蛇形摆动）
-# follower_profile:=v11
-# 理论依据见 docs/algorithm_versions.md § v1.1
+# v2.1 — follower_profile:=v21_demo（默认）
 
 tennis_ball_follower:
   ros__parameters:
+    control_type: smooth_pd_ibvs
     target_class_name: TennisballCollector
     target_class_index: -1
     prob_threshold: 0.50
     image_width: 1280
     image_height: 720
 
-    kp_ang: 0.75
-    kp_lin: 0.25
-    max_linear: 0.18
-    max_angular: 0.38
+    kp_ang: 0.85
+    ki_ang: 0.0
+    kd_ang: 0.18
+    integral_max_ang: 0.30
+    kp_lin: 0.40
+    max_linear: 0.32
+    max_angular: 0.45
     center_tolerance: 0.10
-    angular_deadband: 0.05
+    angular_deadband: 0.04
     target_area_ratio: 0.06
+    linear_blend_err_full: 0.45
+    max_linear_delta: 0.045
+    max_angular_delta: 0.08
 
-    search_angular: 0.12
+    search_angular: 0.20
     search_linear: 0.0
 
     stop_distance_area_ratio: 0.10
@@ -30,4 +35,4 @@ tennis_ball_follower:
 
     error_filter_alpha: 0.22
     lost_timeout: 0.80
-    cmd_rate_hz: 10.0
+    cmd_rate_hz: 25.0

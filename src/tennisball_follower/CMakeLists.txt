@@ -36,6 +36,12 @@ install(FILES
 )
 
 install(DIRECTORY
+  scripts/control
+  DESTINATION lib/${PROJECT_NAME}
+  FILES_MATCHING PATTERN "*.py"
+)
+
+install(DIRECTORY
   launch
   config
   DESTINATION share/${PROJECT_NAME}

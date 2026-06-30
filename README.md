@@ -93,22 +93,21 @@ ros2 launch tracer_base tracer_base.launch.py
 ```bash
 source /opt/ros/humble/setup.bash
 source /home/fyx/TRACER/install/setup.bash
-
-# 日常调试（存档参数 stable，CPU）
-ros2 launch tennisball_follower bringup_all.launch.py \
-  model_path:=/home/fyx/TRACER/models/best.onnx
-
-# GPU 推理（终端 2 多 source 一行，并加 device:=cuda）
 source install/tennisball_follower/lib/tennisball_follower/setup_cuda_env.sh
-ros2 launch tennisball_follower bringup_all.launch.py \
-  model_path:=/home/fyx/TRACER/models/best.onnx \
-  device:=cuda
 
-# 录展示视频（在 GPU 基础上加 follower_profile:=demo）
 ros2 launch tennisball_follower bringup_all.launch.py \
   model_path:=/home/fyx/TRACER/models/best.onnx \
   device:=cuda \
-  follower_profile:=demo
+  show_preview:=true
+```
+
+默认 `follower_profile:=v21_demo`（v2.1 丝滑 PD）。换算法版本：
+
+```bash
+  follower_profile:=demo        # v1.0
+  follower_profile:=v11_demo      # v1.1
+  follower_profile:=v20_demo    # v2.0 PD
+  follower_profile:=v21_demo    # v2.1（默认）
 ```
 
 **停止**：先 **Ctrl+C** 停终端 2（视觉），再停终端 1（底盘）。
@@ -237,37 +236,18 @@ python3 src/test/tennisball_detect_test.py --device 2 --cuda
 
 ---
 
-## 速度与安全
+## 跟随参数（仅 demo 配置）
 
-跟随参数分两套 YAML（`src/tennisball_follower/config/`）：
+`src/tennisball_follower/config/` 只保留展示/实车用参数：
 
-| 配置 | 文件 | 用途 |
-|------|------|------|
-| **stable**（默认） | `follower_params_stable.yaml` | 室内调试存档版，偏慢偏稳 |
-| **demo** | `follower_params_demo.yaml` | 展示视频，提速但仍保留相同 STOP 逻辑 |
+| follower_profile | 文件 | 算法 |
+|------------------|------|------|
+| `demo` | `follower_params_demo.yaml` | v1.0 P |
+| `v11_demo` | `follower_params_v11_demo.yaml` | v1.1 死区 |
+| `v20_demo` | `follower_params_v20_demo.yaml` | v2.0 PD |
+| **`v21_demo`（默认）** | `follower_params_v21_demo.yaml` | v2.1 丝滑 PD |
 
-```bash
-# 日常 / 存档参数（默认）
-ros2 launch tennisball_follower bringup_all.launch.py model_path:=... follower_profile:=stable
-
-# 录展示视频（更快）
-ros2 launch tennisball_follower bringup_all.launch.py model_path:=... follower_profile:=demo
-```
-
-**stable 存档参数摘要：**
-
-| 参数 | stable | demo | 含义 |
-|------|--------|------|------|
-| `max_linear` | **0.18** | **0.34** m/s | 最大前进速度 |
-| `max_angular` | **0.45** | **0.55** rad/s | 最大转向角速度 |
-| `kp_ang` | **0.9** | **1.0** | 转向比例增益 |
-| `kp_lin` | **0.25** | **0.42** | 前进比例增益 |
-| `search_angular` | **0.12** | **0.20** rad/s | 丢球搜索转速 |
-| `stop_cy_ratio` | **0.82** | 同左 | 居中且球心够低才停 |
-| `stop_bottom_ratio` | **0.92** | 同左 | 居中且框底够低才停 |
-| `stop_center_tolerance` | **0.10** | 同左 | 停车前须横向对准 |
-
-**结论：stable 偏安全；demo 适合开阔平地录片**，仍建议有人看护。
+版本演进与 Git tag 见 [docs/algorithm_versions.md](docs/algorithm_versions.md)。开阔平地试跑，建议有人看护。
 
 ---
 
@@ -329,7 +309,7 @@ ros2 topic echo /cmd_vel
 | `fps` | `60` | 采集帧率 |
 | `fourcc` | `mjpeg` | USB 高帧率推荐 MJPEG |
 | `conf_threshold` | `0.50` | 检测置信度阈值 |
-| `follower_profile` | `stable` | `stable` 存档参数 / `demo` 展示提速 |
+| `follower_profile` | `v21_demo` | `demo` / `v11_demo` / `v20_demo` / `v21_demo` |
 
 ---
 

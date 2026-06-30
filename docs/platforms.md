@@ -37,7 +37,7 @@ python3 src/test/ar0144_camera_test.py --list
 # 更新 launch 的 device_index / width / height
 
 # 6. 控制算法
-# 逻辑可不变，follower_profile:=stable 或对应版本 yaml
+# 逻辑可不变，follower_profile:=v21_demo
 # 速度可能需略降（kp_lin / max_linear）按实车再调
 ```
 

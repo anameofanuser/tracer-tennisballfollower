@@ -1,7 +1,8 @@
-# v1.1 展示用 — 在 v11 抗摆基础上保留较高线速度
+# v1.1 — follower_profile:=v11_demo
 
 tennis_ball_follower:
   ros__parameters:
+    control_type: p_deadband_ibvs
     target_class_name: TennisballCollector
     target_class_index: -1
     prob_threshold: 0.50

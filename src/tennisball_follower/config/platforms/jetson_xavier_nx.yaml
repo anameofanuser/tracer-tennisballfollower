@@ -18,7 +18,7 @@ inference:
   typical_fps_standalone: null
 
 control_algorithm_tag: algo-v1.0-p-ibvs
-default_follower_profile: stable
+default_follower_profile: v21_demo
 notes: |
   - colcon build 在 NX 本机编译 arm64
   - 速度增益可能比笔记本略低

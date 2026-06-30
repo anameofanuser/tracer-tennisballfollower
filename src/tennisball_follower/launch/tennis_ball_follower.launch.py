@@ -13,14 +13,12 @@ def launch_setup(context, *args, **kwargs):
 
     profile = LaunchConfiguration("follower_profile").perform(context).strip().lower()
     profile_map = {
-        "stable": "follower_params_stable.yaml",
         "demo": "follower_params_demo.yaml",
-        "v11": "follower_params_v11.yaml",
         "v11_demo": "follower_params_v11_demo.yaml",
-        "v20": "follower_params_v20.yaml",
         "v20_demo": "follower_params_v20_demo.yaml",
+        "v21_demo": "follower_params_v21_demo.yaml",
     }
-    params_name = profile_map.get(profile, "follower_params_stable.yaml")
+    params_name = profile_map.get(profile, "follower_params_v21_demo.yaml")
     params_file = os.path.join(package_share, "config", params_name)
 
     node = Node(
@@ -53,8 +51,8 @@ def generate_launch_description():
         DeclareLaunchArgument("class_names_yaml", default_value=default_yaml),
         DeclareLaunchArgument(
             "follower_profile",
-            default_value="stable",
-            description="stable|demo=v1.0  v11*=v1.1  v20*=v2.0 PD",
+            default_value="v21_demo",
+            description="demo=v1.0  v11_demo  v20_demo  v21_demo(默认)",
         ),
         OpaqueFunction(function=launch_setup),
     ])

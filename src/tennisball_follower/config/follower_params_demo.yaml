@@ -1,7 +1,8 @@
-# 展示视频用 — 在 stable 停车逻辑基础上提速（仍建议开阔平地 + 有人看护）
+# v1.0 — follower_profile:=demo
 
 tennis_ball_follower:
   ros__parameters:
+    control_type: p_ibvs
     target_class_name: TennisballCollector
     target_class_index: -1
     prob_threshold: 0.50
@@ -18,7 +19,7 @@ tennis_ball_follower:
     search_angular: 0.20
     search_linear: 0.0
 
-    # STOP 逻辑与 stable 相同
+    # STOP 逻辑
     stop_distance_area_ratio: 0.10
     stop_cy_ratio: 0.82
     stop_bottom_ratio: 0.92

@@ -35,6 +35,7 @@ class TennisBallFollower(Node):
         self.declare_parameter("max_linear", 0.18)
         self.declare_parameter("max_angular", 0.45)
         self.declare_parameter("center_tolerance", 0.10)
+        self.declare_parameter("angular_deadband", 0.0)
         self.declare_parameter("target_area_ratio", 0.06)
         self.declare_parameter("search_angular", 0.12)
         self.declare_parameter("search_linear", 0.0)
@@ -68,6 +69,7 @@ class TennisBallFollower(Node):
         self.max_linear = float(self.get_parameter("max_linear").value)
         self.max_angular = float(self.get_parameter("max_angular").value)
         self.center_tolerance = float(self.get_parameter("center_tolerance").value)
+        self.angular_deadband = float(self.get_parameter("angular_deadband").value)
         self.target_area_ratio = float(self.get_parameter("target_area_ratio").value)
         self.search_angular = float(self.get_parameter("search_angular").value)
         self.search_linear = float(self.get_parameter("search_linear").value)
@@ -282,6 +284,15 @@ class TennisBallFollower(Node):
             return False
         return (self.get_clock().now() - self.last_detection_time) <= Duration(seconds=self.lost_timeout)
 
+    def compute_angular(self, filtered_error):
+        if abs(filtered_error) < self.angular_deadband:
+            return 0.0
+        return self.clamp(
+            -self.kp_ang * filtered_error,
+            -self.max_angular,
+            self.max_angular,
+        )
+
     def control_loop(self):
         linear_x = 0.0
         angular_z = 0.0
@@ -300,7 +311,7 @@ class TennisBallFollower(Node):
             )
 
             area_ratio, cy_ratio, bottom_ratio = self.target_metrics(target)
-            angular_z = self.clamp(-self.kp_ang * self.filtered_error, -self.max_angular, self.max_angular)
+            angular_z = self.compute_angular(self.filtered_error)
 
             stop_now, stop_reason = self.should_stop(target, error_x_norm)
             if stop_now:
@@ -318,7 +329,7 @@ class TennisBallFollower(Node):
             debug_text = (
                 f"[{self.state}] cls={target['class_name']} prob={target['prob']:.2f} "
                 f"cx={target['cx']:.1f}/{img_cx:.1f} "
-                f"err={error_x_norm:.3f} ferr={self.filtered_error:.3f} "
+                f"err={error_x_norm:.3f} ferr={self.filtered_error:.3f} db={self.angular_deadband:.3f} "
                 f"area={area_ratio:.4f} cy={cy_ratio:.3f} bot={bottom_ratio:.3f} "
                 f"stop={stop_reason or '-'} "
                 f"cmd=({linear_x:.3f}, {angular_z:.3f})"

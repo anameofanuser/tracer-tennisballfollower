@@ -37,13 +37,13 @@ python3 src/test/ar0144_camera_test.py --list
 # 更新 launch 的 device_index / width / height
 
 # 6. 控制算法
-# 逻辑可不变，用 config/versions/v1.0_p_ibvs_stable.yaml
+# 逻辑可不变，follower_profile:=stable 或对应版本 yaml
 # 速度可能需略降（kp_lin / max_linear）按实车再调
 ```
 
 ## 平台参数存档（建议）
 
-在 `src/tennisball_follower/config/platforms/` 下放**仅平台相关**备注（相机、推理设备），控制增益仍引用 `config/versions/`：
+在 `src/tennisball_follower/config/platforms/` 放平台备注；控制参数用 `config/follower_params_*.yaml`：
 
 ```text
 src/tennisball_follower/config/platforms/

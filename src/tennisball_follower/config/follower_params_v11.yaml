@@ -1,6 +1,6 @@
-# 冻结快照 — 算法 v1.0 P-IBVS stable（2026-06）
-# 对应 git tag: algo-v1.0-p-ibvs
-# 详见 docs/algorithm_versions.md
+# v1.1 P-IBVS + 转向死区（减蛇形摆动）
+# follower_profile:=v11
+# 理论依据见 docs/algorithm_versions.md § v1.1
 
 tennis_ball_follower:
   ros__parameters:
@@ -10,11 +10,12 @@ tennis_ball_follower:
     image_width: 1280
     image_height: 720
 
-    kp_ang: 0.9
+    kp_ang: 0.75
     kp_lin: 0.25
     max_linear: 0.18
-    max_angular: 0.45
+    max_angular: 0.38
     center_tolerance: 0.10
+    angular_deadband: 0.05
     target_area_ratio: 0.06
 
     search_angular: 0.12
@@ -27,6 +28,6 @@ tennis_ball_follower:
     stop_release_bottom_ratio: 0.88
     stop_center_tolerance: 0.10
 
-    error_filter_alpha: 0.30
+    error_filter_alpha: 0.22
     lost_timeout: 0.80
     cmd_rate_hz: 10.0

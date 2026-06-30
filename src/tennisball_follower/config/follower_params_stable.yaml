@@ -1,7 +1,6 @@
-# 跟随参数存档 — stable（2026-06，室内调试通过版）
-# 恢复：ros2 launch tennisball_follower bringup_all.launch.py follower_profile:=stable ...
-#
-# 特性：居中 + 靠下才 STOP，stop 滞回防抖，kp_ang/max_angular 偏柔
+# v1.0 — follower_profile:=stable
+# v1.1 — follower_profile:=v11
+# 版本说明见 docs/algorithm_versions.md
 
 tennis_ball_follower:
   ros__parameters:

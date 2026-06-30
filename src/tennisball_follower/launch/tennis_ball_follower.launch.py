@@ -12,10 +12,14 @@ def launch_setup(context, *args, **kwargs):
     package_share = get_package_share_directory("tennisball_follower")
 
     profile = LaunchConfiguration("follower_profile").perform(context).strip().lower()
-    if profile == "demo":
-        params_file = os.path.join(package_share, "config", "follower_params_demo.yaml")
-    else:
-        params_file = os.path.join(package_share, "config", "follower_params_stable.yaml")
+    profile_map = {
+        "stable": "follower_params_stable.yaml",
+        "demo": "follower_params_demo.yaml",
+        "v11": "follower_params_v11.yaml",
+        "v11_demo": "follower_params_v11_demo.yaml",
+    }
+    params_name = profile_map.get(profile, "follower_params_stable.yaml")
+    params_file = os.path.join(package_share, "config", params_name)
 
     node = Node(
         package="tennisball_follower",
@@ -48,7 +52,7 @@ def generate_launch_description():
         DeclareLaunchArgument(
             "follower_profile",
             default_value="stable",
-            description="stable=存档参数 demo=展示视频提速",
+            description="stable|demo=v1.0  v11|v11_demo=v1.1抗摆",
         ),
         OpaqueFunction(function=launch_setup),
     ])

@@ -15,8 +15,10 @@ webcam_publisher → /camera/image_raw → yolov8_detector → /yolov8/bounding_
 | `yolo_onnx_inference.py` | onnxruntime 共享推理 |
 | `yolov8_detector.py` | 检测节点（默认弹窗预览 + FPS） |
 | `tennis_ball_follower.py` | 跟随控制 |
-| `config/follower_params_stable.yaml` | 存档参数（默认） |
-| `config/follower_params_demo.yaml` | 展示视频提速 |
+| `config/follower_params_stable.yaml` | v1.0 默认 |
+| `config/follower_params_demo.yaml` | v1.0 展示提速 |
+| `config/follower_params_v11.yaml` | v1.1 抗摆 |
+| `config/follower_params_v11_demo.yaml` | v1.1 展示 |
 | `setup_cuda_env.sh` | GPU 推理前 source |
 | `bringup_all.launch.py` | 一键启动 |
 

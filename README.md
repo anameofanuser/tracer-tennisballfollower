@@ -2,9 +2,27 @@
 
 基于 **AgileX TRACER** 底盘的 ROS 2 网球跟随/捡球工作空间。视觉链路：**USB AR0144 摄像头 → YOLOv8 ONNX（onnxruntime）→ 检测框 → /cmd_vel 跟随**。
 
-> **课程设计 / 版本存档**：控制算法与平台移植见 [docs/algorithm_versions.md](docs/algorithm_versions.md)、[docs/platforms.md](docs/platforms.md)。
+> **课程设计 / 版本存档**：控制算法与平台移植见 [docs/algorithm_versions.md](docs/algorithm_versions.md)、[docs/platforms.md](docs/platforms.md)。  
+> **Jetson Xavier NX 部署**：见 [deploy/jetson/README.md](deploy/jetson/README.md)（rsync / tar 传代码 + 一键脚本）。
 
 > **文档维护约定**：修改启动方式、话题名、依赖、目录结构、速度参数或核心节点逻辑时，请同步更新本 README。
+
+---
+
+## ⚠️ 从 GitHub clone 后必读
+
+本仓库**不包含**底盘第三方代码。clone 本仓库后，**必须**在 `src/` 下再执行：
+
+```bash
+cd ~/TRACER/src
+git clone https://github.com/westonrobot/ugv_sdk.git
+git clone https://github.com/agilexrobotics/tracer_ros2.git
+```
+
+否则无法编译/运行 `tracer_base`，实车 CAN 驱动不可用。  
+另需自行放置 `models/best.onnx`（默认不纳入 git）。
+
+完整说明（含目录结构、仅视觉 vs 实车、Jetson 脚本）：**[docs/dependencies.md](docs/dependencies.md)**
 
 ---
 
@@ -56,8 +74,8 @@ python3 -m pip install onnxruntime-gpu --user   # 有 GPU
 # GPU 还需 CUDA 运行库（若已按本项目配置可跳过）
 # 见下方「GPU 推理」
 
-# 第三方底盘库（本仓库不存档，需单独 clone 到 src/）
-cd /home/fyx/TRACER/src
+# 第三方底盘库（不在本 GitHub 仓库内，必做 — 见 docs/dependencies.md）
+cd ~/TRACER/src
 git clone https://github.com/westonrobot/ugv_sdk.git
 git clone https://github.com/agilexrobotics/tracer_ros2.git
 ```
@@ -266,8 +284,8 @@ TRACER/
 │   │   │   ├── tennis_ball_follower.py
 │   │   │   └── setup_cuda_env.sh
 │   │   └── launch/bringup_all.launch.py
-│   ├── tracer_ros2/              # 第三方：底盘驱动
-│   ├── ugv_sdk/
+│   ├── tracer_ros2/              # 第三方：git clone（不在本仓库）
+│   ├── ugv_sdk/                  # 第三方：git clone（不在本仓库）
 │   └── test/
 │       ├── camera_test.py
 │       └── tennisball_detect_test.py
@@ -330,5 +348,6 @@ ros2 topic echo /cmd_vel
 
 ## 相关文档
 
+- **依赖与 clone 后组装**：[docs/dependencies.md](docs/dependencies.md)（`ugv_sdk` / `tracer_ros2` 必 clone）
 - 视觉包：`src/tennisball_follower/README.md`
-- 底盘 CAN：`src/tracer_ros2/README.md`
+- 底盘 CAN：`src/tracer_ros2/README.md`（clone 后才有此路径）

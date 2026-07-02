@@ -1,25 +1,32 @@
-# 平台备注 — Jetson Xavier NX（待实测填写）
+# 平台备注 — Jetson Xavier NX
+# 部署脚本：deploy/jetson/README.md
 
 platform: jetson_xavier_nx
 ros_distro: humble
 arch: arm64
+deploy_scripts: deploy/jetson
 
 camera:
-  device_index: null  # 移植后 ar0144_camera_test.py --list 填写
+  device_index: 0         # 默认；以 probe_camera.sh --list 为准，改 deploy/jetson/config.env
   width: 1280
   height: 720
   fps: 30
   fourcc: mjpeg
+  model: USB AR0144 (DECXIN CAMERA)
 
 inference:
-  runtime: onnxruntime-gpu  # 或 tensorrt（待评估）
-  cuda_setup: null        # NX 通常用 JetPack 系统 CUDA，不需笔记本 setup_cuda_env.sh
+  runtime: onnxruntime-gpu
+  cuda_setup: null        # 不要 source 笔记本 setup_cuda_env.sh；用 JetPack CUDA
   model: models/best.onnx
-  typical_fps_standalone: null
+  typical_fps_standalone: null  # 实测后填写
 
-control_algorithm_tag: algo-v1.0-p-ibvs
+control_algorithm_tag: algo-v2.1-smooth-pd
 default_follower_profile: v21_demo
+launch: |
+  cd ~/TRACER/deploy/jetson
+  ./run_tracer_base.sh    # 终端 1
+  ./run_vision.sh         # 终端 2
 notes: |
-  - colcon build 在 NX 本机编译 arm64
-  - 速度增益可能比笔记本略低
-  - 检测与跟随版本号与 docs/algorithm_versions.md 对齐
+  - colcon build 必须在 NX 本机 arm64 编译
+  - 传代码：deploy/jetson/sync_from_laptop.sh 或 pack_for_jetson.sh
+  - 速度增益可能比笔记本略低，按实车调 follower_params_v21_demo.yaml

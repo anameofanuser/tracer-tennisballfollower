@@ -2,6 +2,8 @@
 
 课程设计中**控制算法版本**与**部署平台**分开记录：同一套 v1.0 算法可在两平台各有一份参数与启动说明。
 
+> 两平台均需先按 [dependencies.md](dependencies.md) 组装完整工作空间（`ugv_sdk`、`tracer_ros2` 不在本 Git 仓库内，须 `git clone`）。
+
 ## 平台对照
 
 | 项目 | 当前（开发机） | Jetson Xavier NX（计划） |
@@ -13,32 +15,32 @@
 | CAN / 底盘 | 同左 | 同左 |
 | 典型 FPS | 纯检测 ~35（CUDA） | 待测；TensorRT 通常更高 |
 
-## Jetson 移植检查清单
+## Jetson 一键部署
+
+完整脚本在 **[deploy/jetson/README.md](../deploy/jetson/README.md)**。
+
+**笔记本传代码：**
 
 ```bash
-# 1. 系统与 ROS（NX 上）
-# JetPack + ROS 2 Humble arm64 按官方文档安装
+cd TRACER/deploy/jetson
+export JETSON_HOST=192.168.x.x
+./sync_from_laptop.sh --with-model
+```
 
-# 2. 工作空间
-cd ~/TRACER
-colcon build --packages-select tennisball_follower tracer_base ...
-source install/setup.bash
+**Jetson 上（首次）：**
 
-# 3. 推理依赖（二选一，课程报告可对比）
-python3 -m pip install onnxruntime-gpu --user
-# 或导出 TensorRT engine，改 yolov8_detector 加载路径（待实现）
+```bash
+cd ~/TRACER/deploy/jetson
+./01_install_deps.sh && ./02_clone_third_party.sh && ./03_build_workspace.sh
+./04_check_env.sh
+./probe_camera.sh --list   # 改 config.env 里 CAMERA_DEVICE_INDEX
+```
 
-# 4. CUDA 环境
-# NX 上一般不需要笔记本的 setup_cuda_env.sh（pip nvidia 库）
-# 确认：python3 -c "import onnxruntime as ort; print(ort.get_available_providers())"
+**日常两终端：**
 
-# 5. 相机
-python3 src/test/ar0144_camera_test.py --list
-# 更新 launch 的 device_index / width / height
-
-# 6. 控制算法
-# 逻辑可不变，follower_profile:=v21_demo
-# 速度可能需略降（kp_lin / max_linear）按实车再调
+```bash
+./run_tracer_base.sh   # 终端 1
+./run_vision.sh        # 终端 2（无需 setup_cuda_env.sh）
 ```
 
 ## 平台参数存档（建议）

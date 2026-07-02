@@ -20,6 +20,9 @@ __pycache__/
 # Model weights (large binaries)
 models/*.onnx
 
-# Third-party repos (clone separately; each has its own .git)
+# Third-party repos — NOT in this GitHub repo; clone after git clone TRACER:
+#   cd src && git clone https://github.com/westonrobot/ugv_sdk.git
+#   cd src && git clone https://github.com/agilexrobotics/tracer_ros2.git
+# See docs/dependencies.md
 src/ugv_sdk/
 src/tracer_ros2/
